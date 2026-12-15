@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15c">
+<meta name="build" content="2026-12-15d">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -175,6 +175,9 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
 .lbox h1{color:var(--brand2);font-size:26px;line-height:1.15;margin:0 0 4px;opacity:1}
 .lbox p{color:var(--mute);margin:0 0 18px}
 .lbox .pri{width:100%;height:52px;border:0;border-radius:12px;font-size:17px;font-weight:700;margin-top:12px}
+.ub{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:29;background:#1d1715;color:#fff;font-weight:600;padding:6px 6px 6px 14px;border-radius:12px;display:flex;align-items:center;gap:10px;max-width:520px;margin:0 auto;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.ub span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ub button{flex:none;height:40px;padding:0 16px;border:0;border-radius:9px;background:#fff;color:var(--brand);font-weight:800;font-size:15px}
 .msg{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:var(--red);color:#fff;font-weight:700;padding:12px 14px;border-radius:12px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.row,.tile{transition:background-color .15s}}
 </style>
@@ -207,7 +210,7 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
   <span>Gäste</span>
  </div>
  <div id="list"></div>
- <p class="demo"><button id="logout" type="button">Abmelden</button> · <button id="logoutAll" type="button">Alle Geräte abmelden</button></p>
+ <p class="demo"><button id="logout" type="button">Abmelden</button> · <button id="logoutAll" type="button">Alle Geräte abmelden</button><br><button id="export" type="button">Alle Reservierungen als Excel herunterladen</button></p>
 </main>
 
 <!-- Anmeldung -->
@@ -222,6 +225,7 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
  </form>
 </div>
 <div id="msg" class="msg" role="status" hidden></div>
+<div id="ub" class="ub" role="status" hidden><span id="ubT"></span><button id="ubBtn" type="button">Rückgängig</button></div>
 
 <!-- Tischauswahl -->
 <div class="ov" id="pk" role="dialog" aria-modal="true" aria-labelledby="pkT">
@@ -314,7 +318,7 @@ const SB_URL='https://kqcpcexxwyqpbhtmtnsg.supabase.co';
 const SB_KEY='sb_publishable_MCt-lJmre0hMNVR-Db7Kqw_uX79-AXl';
 const TEAM='krone-team@example.com';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
-const COLS='id,date,time,name,persons,notes,phone,email,tables,status';
+const COLS='id,date,time,name,persons,notes,phone,email,tables,status,created_at';
 const T=()=>sb.from('reservations');
 let res=[],loaded=false,ticket=0,pending=0;
 const newId=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
@@ -348,7 +352,27 @@ function create(data){
   render();
   return{id:row.id,p:run(T().insert(row))};
 }
-function remove(id){res=res.filter(r=>r.id!==id);render();return run(T().delete().eq('id',id))}
+function remove(id){
+  const r=find(id);
+  res=res.filter(x=>x.id!==id);render();
+  const p=run(T().delete().eq('id',id));
+  if(r)p.then(ok=>{if(ok)offerUndo(r)});
+  return p;
+}
+/* 10 Sekunden lang „Rückgängig“ anbieten */
+let undoRow=null;
+function offerUndo(r){
+  undoRow=r;
+  $('ubT').textContent=`„${r.name}“ gelöscht`;
+  $('ub').hidden=false;
+  clearTimeout(offerUndo.h);offerUndo.h=setTimeout(()=>{$('ub').hidden=true;undoRow=null},10000);
+}
+$('ubBtn').addEventListener('click',async()=>{
+  const r=undoRow;if(!r)return;
+  undoRow=null;$('ub').hidden=true;clearTimeout(offerUndo.h);
+  if(r.date===cur&&!find(r.id)){res.push(r);render()}
+  if(await run(T().insert(r))&&r.date!==cur)go(r.date);
+});
 
 /* Änderungen anderer Geräte sofort übernehmen */
 let chan=null,retry=null;
@@ -550,7 +574,7 @@ $('form').addEventListener('submit',async e=>{
 });
 $('fDel').addEventListener('click',()=>{
   const r=edit;
-  ask('Reservierung löschen?',`${r.name}, ${r.time} Uhr, ${r.persons} Personen. Das kann nicht rückgängig gemacht werden.`,'Ja, löschen',()=>{remove(r.id);hide($('fm'))});
+  ask('Reservierung löschen?',`${r.name}, ${r.time} Uhr, ${r.persons} Personen.`,'Ja, löschen',()=>{remove(r.id);hide($('fm'))});
 });
 
 /* ---------- Walk-in ---------- */
@@ -607,6 +631,39 @@ $('next').addEventListener('click',()=>go(add(cur,1)));
 $('today').addEventListener('click',()=>go(START));
 $('date').addEventListener('change',e=>{if(e.target.value)go(e.target.value)});
 $('add').addEventListener('click',()=>openForm(null));
+/* Alle Reservierungen als Excel-Datei (CSV) */
+const csvCell=v=>{
+  v=v==null?'':String(v);
+  if(/^[=+\-@]/.test(v))v=' '+v;
+  return '"'+v.replace(/"/g,'""')+'"';
+};
+const csvPhone=v=>v?'"=""'+String(v).replace(/"/g,'')+'"""':'""';
+const STATUS={offen:'reserviert',da:'Gäste da',weg:'verabschiedet'};
+$('export').addEventListener('click',async()=>{
+  const b=$('export');if(b.disabled)return;
+  b.disabled=true;const txt=b.textContent;b.textContent='Wird erstellt …';
+  try{
+    let all=[];
+    for(let from=0;;from+=1000){
+      const {data,error}=await T().select(COLS).order('date').order('time').order('id').range(from,from+999);
+      if(error)throw error;
+      all=all.concat(data);
+      if(data.length<1000)break;
+    }
+    const head=['Datum','Uhrzeit','Name','Personen','Tische','Status','Notizen','Telefon','E-Mail','Angelegt am'];
+    const lines=[head.map(csvCell).join(';')];
+    for(const r of all){
+      const [y,m,d]=r.date.split('-');
+      lines.push([`${d}.${m}.${y}`,r.time,r.name,r.persons,(r.tables||[]).join(', '),STATUS[r.status]||r.status,r.notes,null,r.email,r.created_at?new Date(r.created_at).toLocaleString('de-DE'):''].map(csvCell).map((c,i)=>i===7?csvPhone(r.phone):c).join(';'));
+    }
+    const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=`Reservierungen-Krone-${TODAY}.csv`;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  }catch(e){toast('Download hat nicht geklappt. Bitte Internet prüfen.')}
+  b.disabled=false;b.textContent=txt;
+});
 $('logout').addEventListener('click',()=>ask('Abmelden?','Danach muss auf diesem Gerät das Passwort neu eingegeben werden.','Ja, abmelden',()=>sb.auth.signOut()));
 $('logoutAll').addEventListener('click',()=>ask('Alle Geräte abmelden?','Sinnvoll, nachdem das Passwort geändert wurde. Jedes Handy und iPad muss sich danach neu anmelden.','Ja, alle abmelden',()=>sb.auth.signOut({scope:'global'})));
 document.addEventListener('visibilitychange',()=>{
