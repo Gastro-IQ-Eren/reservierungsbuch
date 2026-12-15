@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15i">
+<meta name="build" content="2026-12-15j">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d1715;--mute:#6d625d;--line:#e6dfdb;--soft:#f5f1ee;--brand:#7a1f2b;--brand2:#7a1f2b;--ok:#1e8f47;--okbg:#d6f2df;--res:#fff0b3;--resl:#e0b100;--warn:#e2700c;--red:#c62828}
-@media (prefers-color-scheme:dark){:root{--bg:#15110f;--ink:#f2ebe7;--mute:#a99d97;--line:#382e2a;--soft:#221c19;--brand2:#e8a7b2;--okbg:#173a25;--res:#47390b;--resl:#c9a227;--red:#ff7b72}}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d1715;--mute:#6d625d;--line:#e6dfdb;--soft:#f5f1ee;--brand:#7a1f2b;--brand2:#7a1f2b;--ok:#1e8f47;--okbg:#d6f2df;--res:#fff0b3;--resl:#e0b100;--warn:#e2700c;--red:#c62828;--xbg:#fde6e3}
+@media (prefers-color-scheme:dark){:root{--bg:#15110f;--ink:#f2ebe7;--mute:#a99d97;--line:#382e2a;--soft:#221c19;--brand2:#e8a7b2;--okbg:#173a25;--res:#47390b;--resl:#c9a227;--red:#ff7b72;--xbg:#3d1613}}
 @supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#15110f);
@@ -32,12 +32,13 @@
 --res:light-dark(#fff0b3,#47390b);
 --resl:light-dark(#e0b100,#c9a227);
 --warn:#e2700c;
---red:light-dark(#c62828,#ff7b72)}
+--red:light-dark(#c62828,#ff7b72);
+--xbg:light-dark(#fde6e3,#3d1613)}
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:14px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:14px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:disabled{opacity:.3;cursor:default}
@@ -65,7 +66,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 1px 0 v
 .fl{font-size:13px;font-weight:700;color:var(--ok);line-height:30px;flex:none}
 .fr{display:flex;flex-wrap:wrap;gap:3px}
 .fr button{min-width:30px;height:30px;padding:0 4px;border-radius:7px;border:1px solid var(--ok);background:var(--okbg);color:var(--ink);font-size:14px;font-weight:700}
-.dbl{background:light-dark(#fde6e3,#3d1613)}
+.dbl{background:var(--xbg)}
 .dbl .top{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-block:6px}
 .dl{font-size:13px;font-weight:800;color:var(--red)}
 .dk{font-size:13px;font-weight:700;color:var(--red);line-height:28px;margin-left:4px}
@@ -78,7 +79,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 1px 0 v
 .dd{display:flex;flex-wrap:wrap;gap:3px}
 .shift .bx{color:var(--red);font-weight:800;font-style:normal}
 .dd b{min-width:34px;height:28px;padding:0 6px;border-radius:7px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:14px}
-.tb.has.x{border-color:var(--red);color:var(--red);background:light-dark(#fde6e3,#3d1613)}
+.tb.has.x{border-color:var(--red);color:var(--red);background:var(--xbg)}
 .fr em{font-style:normal;font-size:13px;color:var(--mute);line-height:30px}
 #sum{margin:0;flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.25}
 #sum b,#sum small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -368,7 +369,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(KRONE_ERR.len
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
-{
+(function(){
 const TABLES=['1','2','3','4','5','51','6','7','8','9','10','11','12','13','14','15','16'];
 const TIMES=[];const tadd=(a,b)=>{for(let m=a;m<=b;m+=15)TIMES.push(String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0'))};tadd(11*60+30,14*60);tadd(17*60+30,21*60);
 const pad=n=>String(n).padStart(2,'0');
@@ -813,7 +814,7 @@ sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')showLogin()});
 
 render();
 sb.auth.getSession().then(({data})=>data&&data.session?enter():showLogin(),()=>showLogin());
-}
+})();
 </script>
 </body>
 </html>
