@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15f">
+<meta name="build" content="2026-12-15g">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -57,19 +57,20 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 1px 0 v
 #today{padding:0 8px;font-weight:700;background:#fff!important;color:var(--brand)!important}
 #today.off{visibility:hidden}
 .info .top{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px}
-.free .top{display:flex;align-items:flex-start;gap:6px;padding-bottom:8px}
-.fl{font-size:13px;font-weight:700;color:var(--ok);line-height:30px;flex:none}
-#free{display:flex;flex-wrap:wrap;gap:4px}
-#free button{min-width:34px;height:30px;padding:0 6px;border-radius:7px;border:1px solid var(--ok);background:var(--okbg);color:var(--ink);font-size:14px;font-weight:700}
+.free .top{display:flex;align-items:flex-start;gap:6px;padding-bottom:6px}
+.fl{font-size:12px;font-weight:700;color:var(--ok);line-height:14px;padding-top:1px;flex:none;width:42px}
+.fr{display:flex;flex-wrap:wrap;gap:3px}
+.fr button{min-width:30px;height:30px;padding:0 4px;border-radius:7px;border:1px solid var(--ok);background:var(--okbg);color:var(--ink);font-size:14px;font-weight:700}
 .dbl{background:light-dark(#fde6e3,#3d1613)}
 .dbl .top{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding-block:6px}
 .dl{font-size:13px;font-weight:800;color:var(--red)}
+.dk{font-size:13px;font-weight:700;color:var(--red);line-height:28px;margin-left:4px}
 .stale{background:var(--red);color:#fff;font-size:13px;font-weight:700}
 .stale .top{padding-block:6px;text-align:center}
 #dbl{display:flex;flex-wrap:wrap;gap:4px}
 #dbl b{min-width:34px;height:28px;padding:0 6px;border-radius:7px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:14px}
 .tb.has.x{border-color:var(--red);color:var(--red);background:light-dark(#fde6e3,#3d1613)}
-#free em{font-style:normal;font-size:13px;color:var(--mute);line-height:30px}
+.fr em{font-style:normal;font-size:13px;color:var(--mute);line-height:30px}
 #sum{margin:0;flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.25}
 #sum b,#sum small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sum small{font-size:12.5px;font-weight:600;color:var(--mute)}
@@ -141,6 +142,9 @@ body{font-size:15px}
 main{padding-inline:16px}
 .head,.row{grid-template-columns:58px minmax(0,1.1fr) 44px minmax(0,1.6fr) 140px 170px;gap:10px;padding:4px 6px}
 .head{font-size:13px}
+.fl{font-size:13px;width:auto;line-height:30px;padding-top:0}
+.fr{gap:4px}
+.fr button{min-width:34px;padding:0 6px}
 .shift{min-height:46px;font-size:16px}
 .shift span{font-size:14.5px}
 .head .x{display:block}
@@ -222,7 +226,8 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
   <button id="find" type="button" aria-label="Gast suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span class="lg">Suchen</span></button>
   <button id="add" type="button">+ Neu<span class="lg">e Reservierung</span></button>
  </div></div>
- <div class="free"><div class="top"><span class="fl">Frei:</span><span id="free"></span></div></div>
+ <div class="free" id="freeM"><div class="top"><span class="fl">Mittag <br class="sm">frei:</span><span class="fr" data-k="m"></span></div></div>
+ <div class="free" id="freeA"><div class="top"><span class="fl">Abend <br class="sm">frei:</span><span class="fr" data-k="a"></span></div></div>
  <div class="stale" id="stale" hidden><div class="top" id="staleT"></div></div>
  <div class="dbl" id="dblRow" hidden><div class="top"><span class="dl">Achtung, doppelt belegt:</span><span id="dbl"></span></div></div>
 </header>
@@ -476,6 +481,8 @@ let cur=START;
 try{const d=sessionStorage.getItem('day');if(d){sessionStorage.removeItem('day');cur=clamp(d)}}catch(e){}
 let sort={k:'time',d:1};
 let dup=new Set();
+const sk=r=>r.time<'16:00'?'m':'a';
+const SHIFT={m:'Mittag',a:'Abend'};
 const firstTable=r=>r.tables.length?Math.min(...r.tables.map(tOrder)):999;
 const CMP={
   time:(a,b)=>a.time.localeCompare(b.time),
@@ -497,7 +504,7 @@ const row=r=>`<div class="row ${esc(r.status)}" data-id="${esc(r.id)}">
 <div class="p">${esc(r.persons)}</div>
 <div class="no">${esc(r.notes)}</div>
 ${r.tables.length
-  ?`<button type="button" class="tb has${r.status!=='weg'&&r.tables.some(t=>dup.has(t))?' x':''}" data-act="tab"><span class="lg">Tisch </span>${r.tables.map(esc).join(' + ')}</button>`
+  ?`<button type="button" class="tb has${r.status!=='weg'&&r.tables.some(t=>dup.has(sk(r)+t))?' x':''}" data-act="tab"><span class="lg">Tisch </span>${r.tables.map(esc).join(' + ')}</button>`
   :`<button type="button" class="tb" data-act="tab">Tisch zuweisen</button>`}
 <div class="st">${statusBtns(r)}</div>
 </div>`;
@@ -513,13 +520,18 @@ function render(){
   $('today').classList.toggle('off',cur===START);
   $('today').textContent=START===TODAY?'Heute':'Start';
   const day=res.filter(r=>r.date===cur).sort(sorter);
-  const active=day.filter(r=>r.status!=='weg').flatMap(r=>r.tables);
-  const busy=new Set(active);
-  dup=new Set(active.filter((t,i)=>active.indexOf(t)!==i));
-  $('dblRow').hidden=!dup.size;
-  $('dbl').innerHTML=TABLES.filter(t=>dup.has(t)).map(t=>`<b>${esc(t)}</b>`).join('');
-  const free=TABLES.filter(t=>!busy.has(t));
-  $('free').innerHTML=free.length?free.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Tisch ${esc(t)} neu belegen">${esc(t)}</button>`).join(''):'<em>keine</em>';
+  /* Tische gelten pro Schicht: mittags belegt heißt abends trotzdem frei */
+  dup=new Set();let dbl='';
+  for(const k of ['m','a']){
+    const act=day.filter(r=>sk(r)===k&&r.status!=='weg').flatMap(r=>r.tables);
+    act.forEach((t,i)=>{if(act.indexOf(t)!==i)dup.add(k+t)});
+    const busy=new Set(act),free=TABLES.filter(t=>!busy.has(t)),dd=TABLES.filter(t=>dup.has(k+t));
+    if(dd.length)dbl+=`<span class="dk">${SHIFT[k]}:</span>`+dd.map(t=>`<b>${esc(t)}</b>`).join('');
+    $(k==='m'?'freeM':'freeA').hidden=isClosed(k);
+    document.querySelector(`.fr[data-k="${k}"]`).innerHTML=free.length?free.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Tisch ${esc(t)} ${SHIFT[k]} neu belegen">${esc(t)}</button>`).join(''):'<em>keine</em>';
+  }
+  $('dblRow').hidden=!dbl;
+  $('dbl').innerHTML=dbl;
   const p=day.reduce((s,r)=>s+Number(r.persons||0),0);
   $('sum').innerHTML=day.length?`<b>${day.length} ${day.length===1?'Reservierung':'Reservierungen'} · ${p} Personen</b>`:'<b>Keine Reservierungen</b>';
   document.querySelectorAll('.head [data-sort]').forEach(b=>{
@@ -558,7 +570,7 @@ function drawPick(){
   $('pkS').textContent=`${r.time} Uhr · ${r.persons} Personen`;
   $('hint').textContent=pick.fresh?'Ein neuer Tisch ersetzt automatisch den bisherigen. Danach kannst du weitere Tische dazu tippen.':'Mehrere Tische möglich. Nochmal tippen = abwählen.';
   $('grid').innerHTML=TABLES.map(t=>{
-    const o=res.filter(x=>x.date===r.date&&x.id!==r.id&&x.status!=='weg'&&x.tables.includes(t)).sort((a,b)=>a.time.localeCompare(b.time));
+    const o=res.filter(x=>x.date===r.date&&sk(x)===sk(r)&&x.id!==r.id&&x.status!=='weg'&&x.tables.includes(t)).sort((a,b)=>a.time.localeCompare(b.time));
     const cls=o.some(x=>x.status==='da')?'a':o.length?'r':'';
     const lab=o.length?o.map(x=>(x.status==='da'?'Gäste da: ':x.time+' ')+x.name).join(', '):'frei';
     const sel=pick.sel.has(t);
@@ -653,7 +665,7 @@ async function saveWalk(n){
 $('fWalk').addEventListener('click',openWalk);
 $('wkP').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)saveWalk(Number(b.dataset.n))});
 $('wkOk').addEventListener('click',()=>{const v=parseInt($('wkMore').value,10);if(v>0)saveWalk(v);else $('wkErr').textContent='Bitte die Personenanzahl antippen oder eintragen.'});
-$('free').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)openForm(null,b.dataset.t)});
+document.querySelectorAll('.fr').forEach(el=>el.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)openForm(null,b.dataset.t)}));
 
 /* ---------- Rückfrage ---------- */
 let onYes=null;
