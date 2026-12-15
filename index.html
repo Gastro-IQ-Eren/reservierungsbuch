@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15e">
+<meta name="build" content="2026-12-15f">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -114,6 +114,12 @@ main{max-width:1100px;margin:0 auto;padding:0 max(10px,env(safe-area-inset-right
 .done{display:flex;align-items:center;justify-content:center;color:var(--mute);background:var(--soft)}
 .undo{flex:none;width:28px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:18px;line-height:1;padding:0}
 .row.weg{opacity:.45}
+.shift{display:flex;align-items:center;gap:8px;width:100%;min-height:42px;margin-top:10px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font-size:15px;text-align:left}
+.shift b{font-weight:800}
+.shift span{color:var(--mute);font-size:13.5px;font-weight:600}
+.shift .chev{width:16px;height:16px;flex:none;transition:transform .15s}
+.shift.open .chev{transform:rotate(90deg)}
+.shift.open{border-radius:10px 10px 0 0;border-bottom-color:transparent}
 .empty{padding:28px 8px;text-align:center;color:var(--mute);font-size:15px;margin:0}
 .demo{margin-top:20px;font-size:13px;color:var(--mute)}
 .demo button{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-size:13px;min-height:30px}
@@ -135,6 +141,8 @@ body{font-size:15px}
 main{padding-inline:16px}
 .head,.row{grid-template-columns:58px minmax(0,1.1fr) 44px minmax(0,1.6fr) 140px 170px;gap:10px;padding:4px 6px}
 .head{font-size:13px}
+.shift{min-height:46px;font-size:16px}
+.shift span{font-size:14.5px}
 .head .x{display:block}
 .row{min-height:48px}
 .t,.n,.p{font-size:16px}
@@ -513,14 +521,27 @@ function render(){
   const free=TABLES.filter(t=>!busy.has(t));
   $('free').innerHTML=free.length?free.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Tisch ${esc(t)} neu belegen">${esc(t)}</button>`).join(''):'<em>keine</em>';
   const p=day.reduce((s,r)=>s+Number(r.persons||0),0);
-  const pm=day.filter(r=>r.time<'16:00').reduce((s,r)=>s+Number(r.persons||0),0);
-  $('sum').innerHTML=day.length?`<b>${day.length} ${day.length===1?'Reservierung':'Reservierungen'} · ${p} Personen</b><small>Mittag ${pm} · Abend ${p-pm} Personen</small>`:'<b>Keine Reservierungen</b>';
+  $('sum').innerHTML=day.length?`<b>${day.length} ${day.length===1?'Reservierung':'Reservierungen'} · ${p} Personen</b>`:'<b>Keine Reservierungen</b>';
   document.querySelectorAll('.head [data-sort]').forEach(b=>{
     const on=b.dataset.sort===sort.k;
     b.classList.toggle('on',on);
     b.querySelector('i').textContent=on?(sort.d>0?'▲':'▼'):'';
   });
-  $('list').innerHTML=!loaded?'<p class="empty">Lädt …</p>':day.length?day.map(row).join(''):'<p class="empty">Für diesen Tag gibt es noch keine Reservierungen.</p>';
+  const shift=(k,label,rows)=>{
+    const n=rows.length,pp=rows.reduce((s,r)=>s+Number(r.persons||0),0),open=!isClosed(k);
+    return `<button type="button" class="shift${open?' open':''}" data-shift="${k}" aria-expanded="${open}"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><b>${label}</b><span>${n?`${n} ${n===1?'Reservierung':'Reservierungen'} · ${pp} Personen`:'keine Reservierungen'}</span></button>`+(open?rows.map(row).join(''):'');
+  };
+  $('list').innerHTML=!loaded?'<p class="empty">Lädt …</p>':shift('m','Mittag',day.filter(r=>r.time<'16:00'))+shift('a','Abend',day.filter(r=>r.time>='16:00'));
+}
+/* Mittag/Abend zugeklappt? Gilt auf diesem Gerät bis Tagesende */
+let shut={d:'',m:false,a:false};
+try{shut=JSON.parse(localStorage.getItem('krone-shut'))||shut}catch(e){}
+const isClosed=k=>shut.d===TODAY&&shut[k];
+function toggleShift(k){
+  if(shut.d!==TODAY)shut={d:TODAY,m:false,a:false};
+  shut[k]=!shut[k];
+  try{localStorage.setItem('krone-shut',JSON.stringify(shut))}catch(e){}
+  render();
 }
 function go(d){const n=clamp(d);if(n!==cur){cur=n;res=[];loaded=false}render();return loadDay()}
 
@@ -641,7 +662,7 @@ let srTimer=0,srN=0;
 const hit=r=>{
   const d=pd(r.date).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'});
   const extra=[r.phone,r.notes].filter(Boolean).join(' · ');
-  return `<button type="button" class="hit${r.date<TODAY?' past':''}" data-d="${esc(r.date)}" data-id="${esc(r.id)}"><span class="hd">${esc(d)}</span><span>${esc(r.time)}</span><span class="hn"><span>${esc(r.name)}</span>${extra?`<small>${esc(extra)}</small>`:''}</span><span class="hp">${Number(r.persons)} P.</span></button>`;
+  return `<button type="button" class="hit${r.date<TODAY?' past':''}" data-d="${esc(r.date)}" data-id="${esc(r.id)}" data-k="${r.time<'16:00'?'m':'a'}"><span class="hd">${esc(d)}</span><span>${esc(r.time)}</span><span class="hn"><span>${esc(r.name)}</span>${extra?`<small>${esc(extra)}</small>`:''}</span><span class="hp">${Number(r.persons)} P.</span></button>`;
 };
 async function search(){
   const q=$('srQ').value.replace(/[,()"\\*%]/g,' ').replace(/\s+/g,' ').trim();
@@ -664,6 +685,7 @@ $('srL').addEventListener('click',async e=>{
   const b=e.target.closest('.hit');if(!b)return;
   hide($('sr'));
   await go(b.dataset.d);
+  if(isClosed(b.dataset.k))toggleShift(b.dataset.k);
   const el=document.querySelector(`.row[data-id="${CSS.escape(b.dataset.id)}"]`);
   if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),2500)}
 });
@@ -673,6 +695,7 @@ $('cfOk').addEventListener('click',()=>{hide($('cf'));onYes&&onYes()});
 
 /* ---------- Klicks in der Liste ---------- */
 $('list').addEventListener('click',e=>{
+  const sh=e.target.closest('[data-shift]');if(sh){toggleShift(sh.dataset.shift);return}
   const b=e.target.closest('[data-act]');if(!b)return;
   const id=b.closest('.row').dataset.id,r=find(id);
   const a=b.dataset.act;
