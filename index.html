@@ -44,14 +44,16 @@ button:disabled{opacity:.3;cursor:default}
 header{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 1px 0 var(--line)}
 .top{max-width:1100px;margin:0 auto;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
 .nav{background:var(--brand);color:#fff}
-.nav .top{display:flex;align-items:center;gap:6px;height:50px}
+.nav .top{display:flex;align-items:center;gap:5px;height:50px}
 .nav button{flex:none;height:36px;border:0;border-radius:9px;background:rgba(255,255,255,.17);color:#fff}
-#prev,#next{width:38px;display:grid;place-items:center}
+#prev,#next,#reload{width:38px;display:grid;place-items:center}
+#reload.spin svg{animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .nav svg{width:20px;height:20px}
 .day{flex:1;display:flex;align-items:center;justify-content:center;gap:8px}
 #wd{font-weight:700;font-size:15px;white-space:nowrap}
-#date{height:36px;width:142px;border:0;border-radius:9px;background:#fff;color:#1d1715;font-size:16px;font-weight:700;text-align:center;padding:0 6px;color-scheme:light;-webkit-appearance:none;appearance:none}
-#today{padding:0 10px;font-weight:700;background:#fff!important;color:var(--brand)!important}
+#date{height:36px;width:128px;border:0;border-radius:9px;background:#fff;color:#1d1715;font-size:16px;font-weight:700;text-align:center;padding:0 6px;color-scheme:light;-webkit-appearance:none;appearance:none}
+#today{padding:0 8px;font-weight:700;background:#fff!important;color:var(--brand)!important}
 #today.off{visibility:hidden}
 .info .top{display:flex;align-items:center;justify-content:space-between;gap:8px;height:44px}
 .free .top{display:flex;align-items:flex-start;gap:6px;padding-bottom:8px}
@@ -104,7 +106,8 @@ body{font-size:15px}
 .lg{display:inline}.sm{display:none}
 .top{padding-inline:16px}
 .nav .top{height:54px;gap:8px}
-#prev,#next{width:44px}
+#prev,#next,#reload{width:44px}
+#date{width:142px}
 .info .top{height:64px}
 #add{height:48px;font-size:18px;padding:0 26px;border-radius:12px}
 #sum{font-size:15px}
@@ -180,6 +183,7 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
   <div class="day"><span id="wd"></span><input id="date" type="date" aria-label="Datum wählen"></div>
   <button id="next" type="button" aria-label="Nächster Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
   <button id="today" type="button">Heute</button>
+  <button id="reload" type="button" aria-label="Aktualisieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg></button>
  </div></div>
  <div class="info"><div class="top">
   <p id="sum"></p>
@@ -308,7 +312,7 @@ const TEAM='krone-team@example.com';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const COLS='id,date,time,name,persons,notes,phone,email,tables,status';
 const T=()=>sb.from('reservations');
-let res=[],loaded=false,ticket=0;
+let res=[],loaded=false,ticket=0,pending=0;
 const newId=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 function toast(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>m.hidden=true,7000)}
 async function loadDay(){
@@ -319,7 +323,9 @@ async function loadDay(){
   res=data;loaded=true;render();
 }
 async function run(q){
-  const {error}=await q;
+  pending++;
+  const {error}=await q.then(x=>x,e=>({error:e}));
+  pending--;
   if(error){toast('Nicht gespeichert! Bitte Internet prüfen und nochmal versuchen.');await loadDay();return false}
   return true;
 }
@@ -334,19 +340,32 @@ function create(data){
 function remove(id){res=res.filter(r=>r.id!==id);render();return run(T().delete().eq('id',id))}
 
 /* Änderungen anderer Geräte sofort übernehmen */
-let chan=null;
-function listen(){
-  if(chan)return;
-  chan=sb.channel('reservations').on('postgres_changes',{event:'*',schema:'public',table:'reservations'},p=>{
+let chan=null,retry=null;
+function stopListen(){clearTimeout(retry);if(chan){const c=chan;chan=null;sb.removeChannel(c)}}
+async function listen(){
+  stopListen();
+  /* frischen Zugangsschlüssel holen – ein abgelaufener legt den Live-Abgleich still */
+  const {data}=await sb.auth.getSession();
+  if(!data.session)return;
+  sb.realtime.setAuth(data.session.access_token);
+  const c=sb.channel('res-'+Date.now()).on('postgres_changes',{event:'*',schema:'public',table:'reservations'},p=>{
     const d=p.new&&p.new.date,id=(p.new&&p.new.id)||(p.old&&p.old.id);
     if(!d||d===cur||res.some(r=>r.id===id))loadDay();
-  }).subscribe();
+  });
+  chan=c;
+  c.subscribe(st=>{
+    if(chan!==c)return;
+    if(st==='SUBSCRIBED')loadDay();
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){clearTimeout(retry);retry=setTimeout(()=>{if(chan===c&&$('login').hidden)listen()},5000)}
+  });
 }
+/* Sicherheitsnetz: alle 30 Sekunden nachsehen, solange die App offen ist */
+setInterval(()=>{if(!document.hidden&&$('login').hidden&&!pending&&!document.querySelector('.ov.on'))loadDay()},30000);
 
 /* Anmeldung */
 function showLogin(){
   res=[];loaded=false;render();
-  if(chan){sb.removeChannel(chan);chan=null}
+  stopListen();
   document.querySelectorAll('.ov.on').forEach(hide);
   $('login').hidden=false;
 }
@@ -567,8 +586,16 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden||!$('login').hidden)return;
   const old=START;tick();
   if(cur===old&&old!==START)go(START);else loadDay();
+  listen();
 });
-window.addEventListener('online',()=>{if($('login').hidden)loadDay()});
+window.addEventListener('online',()=>{if($('login').hidden){loadDay();listen()}});
+$('reload').addEventListener('click',async()=>{
+  const b=$('reload');if(b.classList.contains('spin')||!$('login').hidden)return;
+  b.classList.add('spin');
+  await Promise.all([loadDay(),new Promise(f=>setTimeout(f,700))]);
+  b.classList.remove('spin');
+  listen();
+});
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')showLogin()});
 
 render();
