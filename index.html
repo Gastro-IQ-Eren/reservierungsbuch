@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15h">
+<meta name="build" content="2026-12-15i">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,6 +16,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d1715;--mute:#6d625d;--line:#e6dfdb;--soft:#f5f1ee;--brand:#7a1f2b;--brand2:#7a1f2b;--ok:#1e8f47;--okbg:#d6f2df;--res:#fff0b3;--resl:#e0b100;--warn:#e2700c;--red:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#15110f;--ink:#f2ebe7;--mute:#a99d97;--line:#382e2a;--soft:#221c19;--brand2:#e8a7b2;--okbg:#173a25;--res:#47390b;--resl:#c9a227;--red:#ff7b72}}
+@supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#15110f);
 --ink:light-dark(#1d1715,#f2ebe7);
@@ -30,6 +33,7 @@
 --resl:light-dark(#e0b100,#c9a227);
 --warn:#e2700c;
 --red:light-dark(#c62828,#ff7b72)}
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -207,6 +211,12 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
 #fDel{width:100%;height:44px;border-radius:12px;border:2px solid var(--red);background:none;color:var(--red);font-weight:700;font-size:15px}
 #login{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 .lbox{width:min(360px,100%)}
+#boot{position:fixed;top:0;left:0;right:0;bottom:0;z-index:40;background:#fff;color:#1d1715;display:flex;align-items:center;justify-content:center;padding:24px;overflow:auto}
+#boot h1{color:#7a1f2b;font-size:26px;line-height:1.15;margin:0 0 10px}
+#boot p{margin:0 0 12px;font-size:16px}
+#boot small{display:block;color:#6d625d;font-size:12px;word-break:break-word;margin-top:14px}
+#boot button{width:100%;height:52px;border:0;border-radius:12px;background:#7a1f2b;color:#fff;font-size:17px;font-weight:700;margin-top:6px}
+@media (prefers-color-scheme:dark){#boot{background:#15110f;color:#f2ebe7}#boot h1{color:#e8a7b2}#boot small{color:#a99d97}}
 .lbox h1{color:var(--brand2);font-size:26px;line-height:1.15;margin:0 0 4px;opacity:1}
 .lbox p{color:var(--mute);margin:0 0 18px}
 .lbox .pri{width:100%;height:52px;border:0;border-radius:12px;font-size:17px;font-weight:700;margin-top:12px}
@@ -216,8 +226,27 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
 .msg{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:30;background:var(--red);color:#fff;font-weight:700;padding:12px 14px;border-radius:12px;text-align:center}
 @media(prefers-reduced-motion:no-preference){.row,.tile{transition:background-color .15s}}
 </style>
+<noscript><style>#bootT{display:none}</style></noscript>
+<script>
+/* Startwächter: zeigt einen klaren Hinweis, falls das Programm auf einem Gerät nicht startet */
+var KRONE_ERR=[];
+window.onerror=function(m,src,l){KRONE_ERR.push(String(m)+(l?' (Zeile '+l+')':''))};
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;KRONE_ERR.push('Promise: '+(r&&r.message?r.message:String(r)))});
+function kroneFail(why){
+  if(window.KRONE_OK)return;
+  var b=document.getElementById('boot');if(!b)return;
+  var ua=navigator.userAgent,os=ua.match(/OS (\d+)_(\d+)/),sv=ua.match(/Version\/([\d.]+)/);
+  var info=(os?'iOS '+os[1]+'.'+os[2]:'')+(sv?' · Safari '+sv[1]:'')+(KRONE_ERR.length?' · Fehler: '+KRONE_ERR.slice(0,3).join(' | '):'');
+  var esc=function(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  b.hidden=false;
+  b.innerHTML='<div style="max-width:420px;width:100%"><h1>Restaurant Krone<br>Reservierungen</h1><p><b>'+esc(why)+'</b></p><p>Bitte Internet prüfen und neu laden. Klappt es weiterhin nicht, bitte ein Foto von diesem Bildschirm schicken.</p><button type="button" onclick="location.reload()">Neu laden</button><small>'+esc(info||ua)+'</small></div>';
+}
+setTimeout(function(){kroneFail('Das Reservierungsbuch konnte auf diesem Gerät nicht starten.')},12000);
+window.addEventListener('load',function(){setTimeout(function(){if(KRONE_ERR.length)kroneFail('Das Reservierungsbuch konnte auf diesem Gerät nicht starten.')},2500)});
+</script>
 </head>
 <body>
+<div id="boot"><div style="max-width:420px;width:100%"><h1>Restaurant Krone<br>Reservierungen</h1><p id="bootT">Wird geladen …</p><noscript><p><b>JavaScript ist auf diesem Gerät ausgeschaltet.</b></p><p>Bitte einschalten: Einstellungen → Apps → Safari → Erweitert → „JavaScript“. Danach die Seite neu laden.</p></noscript></div></div>
 <header>
  <div class="nav"><div class="top">
   <button id="prev" type="button" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -357,10 +386,10 @@ const tOrder=t=>TABLES.indexOf(t);
 
 /* ---------- Daten: Supabase ---------- */
 if(!window.supabase){
-  $('login').hidden=false;
-  $('lForm').innerHTML='<h1>Keine Verbindung</h1><p>Bitte Internet prüfen und die Seite neu laden.</p><button type="button" class="pri" onclick="location.reload()">Neu laden</button>';
+  kroneFail('Keine Verbindung zum Server.');
   throw new Error('Supabase konnte nicht geladen werden');
 }
+const started=()=>{window.KRONE_OK=true;$('boot').hidden=true};
 const SB_URL='https://kqcpcexxwyqpbhtmtnsg.supabase.co';
 const SB_KEY='sb_publishable_MCt-lJmre0hMNVR-Db7Kqw_uX79-AXl';
 const TEAM='krone-team@example.com';
@@ -464,9 +493,9 @@ function showLogin(){
   res=[];loaded=false;render();
   authed=false;stopListen();$('stale').hidden=true;
   document.querySelectorAll('.ov.on').forEach(hide);
-  $('login').hidden=false;
+  $('login').hidden=false;started();
 }
-function enter(){authed=true;$('login').hidden=true;listen();loadDay()}
+function enter(){authed=true;$('login').hidden=true;started();listen();loadDay()}
 $('lForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const pw=$('lPw').value;
@@ -783,7 +812,7 @@ $('reload').addEventListener('click',async()=>{
 sb.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')showLogin()});
 
 render();
-sb.auth.getSession().then(({data})=>data.session?enter():showLogin());
+sb.auth.getSession().then(({data})=>data&&data.session?enter():showLogin(),()=>showLogin());
 }
 </script>
 </body>
