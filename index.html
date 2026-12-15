@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15b">
+<meta name="build" content="2026-12-15c">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -319,7 +319,7 @@ const T=()=>sb.from('reservations');
 let res=[],loaded=false,ticket=0,pending=0;
 const newId=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
 function toast(t){const m=$('msg');m.textContent=t;m.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>m.hidden=true,7000)}
-let lastOk=0;
+let lastOk=0,authed=false;
 async function loadDay(quiet){
   const my=++ticket;
   const {data,error}=await T().select(COLS).eq('date',cur).then(x=>x,e=>({error:e}));
@@ -329,7 +329,7 @@ async function loadDay(quiet){
 }
 /* Roter Streifen, wenn das Gerät länger keine Verbindung hatte */
 function showStale(){
-  const old=$('login').hidden&&lastOk&&Date.now()-lastOk>75000;
+  const old=authed&&lastOk&&Date.now()-lastOk>75000;
   $('stale').hidden=!old;
   if(old){const d=new Date(lastOk);$('staleT').textContent='Keine Verbindung seit '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' Uhr – Liste evtl. nicht aktuell. Bitte Internet prüfen.'}
 }
@@ -371,7 +371,7 @@ async function listen(){
   });
 }
 /* Sicherheitsnetz: alle 30 Sekunden nachsehen, solange die App offen ist */
-const idle=()=>!document.hidden&&$('login').hidden&&!pending&&!document.querySelector('.ov.on');
+const idle=()=>!document.hidden&&authed&&!pending&&!document.querySelector('.ov.on');
 let ticks=0;
 setInterval(()=>{
   if(!idle())return;
@@ -391,11 +391,11 @@ async function checkUpdate(){
 /* Anmeldung */
 function showLogin(){
   res=[];loaded=false;render();
-  stopListen();$('stale').hidden=true;
+  authed=false;stopListen();$('stale').hidden=true;
   document.querySelectorAll('.ov.on').forEach(hide);
   $('login').hidden=false;
 }
-function enter(){$('login').hidden=true;listen();loadDay()}
+function enter(){authed=true;$('login').hidden=true;listen();loadDay()}
 $('lForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const pw=$('lPw').value;
@@ -610,12 +610,12 @@ $('add').addEventListener('click',()=>openForm(null));
 $('logout').addEventListener('click',()=>ask('Abmelden?','Danach muss auf diesem Gerät das Passwort neu eingegeben werden.','Ja, abmelden',()=>sb.auth.signOut()));
 $('logoutAll').addEventListener('click',()=>ask('Alle Geräte abmelden?','Sinnvoll, nachdem das Passwort geändert wurde. Jedes Handy und iPad muss sich danach neu anmelden.','Ja, alle abmelden',()=>sb.auth.signOut({scope:'global'})));
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden||!$('login').hidden)return;
+  if(document.hidden||!authed)return;
   const old=START;tick();
   if(cur===old&&old!==START)go(START);else loadDay();
   listen();checkUpdate();
 });
-window.addEventListener('online',()=>{if($('login').hidden){loadDay();listen()}});
+window.addEventListener('online',()=>{if(authed){loadDay();listen()}});
 $('reload').addEventListener('click',async()=>{
   const b=$('reload');if(b.classList.contains('spin')||!$('login').hidden)return;
   b.classList.add('spin');
