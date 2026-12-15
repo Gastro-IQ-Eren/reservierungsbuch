@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15d">
+<meta name="build" content="2026-12-15e">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -70,7 +70,22 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 1px 0 v
 #dbl b{min-width:34px;height:28px;padding:0 6px;border-radius:7px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:14px}
 .tb.has.x{border-color:var(--red);color:var(--red);background:light-dark(#fde6e3,#3d1613)}
 #free em{font-style:normal;font-size:13px;color:var(--mute);line-height:30px}
-#sum{margin:0;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sum{margin:0;flex:1;min-width:0;font-size:14px;font-weight:700;line-height:1.25}
+#sum b,#sum small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sum small{font-size:12.5px;font-weight:600;color:var(--mute)}
+#find{flex:none;width:38px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700}
+#find svg{width:19px;height:19px;flex:none}
+.srsh{height:94%}
+#srQ{margin-top:10px}
+.hit{display:grid;grid-template-columns:104px 42px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;text-align:left;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font-size:15px;min-height:48px}
+.hit .hd{font-weight:700;white-space:nowrap}
+.hit .hn{font-weight:700;min-width:0}
+.hit .hn span,.hit .hn small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hit .hn small{font-weight:400;color:var(--mute);font-size:12.5px}
+.hit .hp{white-space:nowrap;color:var(--mute);font-weight:700}
+.hit.past{opacity:.55}
+.sep{margin:16px 0 0;font-size:12px;font-weight:800;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
+.row.hl{background:var(--resl)}
 #add{flex:none;height:36px;border:0;border-radius:9px;background:var(--brand);color:#fff;font-size:15px;font-weight:700;padding:0 14px}
 
 /* Liste */
@@ -114,6 +129,9 @@ body{font-size:15px}
 .info .top{height:64px}
 #add{height:48px;font-size:18px;padding:0 26px;border-radius:12px}
 #sum{font-size:15px}
+#sum small{font-size:14px}
+#find{height:48px;width:auto;padding:0 18px;border-radius:12px;font-size:17px}
+.srsh{height:80%}
 main{padding-inline:16px}
 .head,.row{grid-template-columns:58px minmax(0,1.1fr) 44px minmax(0,1.6fr) 140px 170px;gap:10px;padding:4px 6px}
 .head{font-size:13px}
@@ -193,6 +211,7 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
  </div></div>
  <div class="info"><div class="top">
   <p id="sum"></p>
+  <button id="find" type="button" aria-label="Gast suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span class="lg">Suchen</span></button>
   <button id="add" type="button">+ Neu<span class="lg">e Reservierung</span></button>
  </div></div>
  <div class="free"><div class="top"><span class="fl">Frei:</span><span id="free"></span></div></div>
@@ -279,6 +298,19 @@ textarea.in{height:auto;min-height:64px;resize:vertical}
    <p class="err" id="wkErr" role="alert"></p>
   </div>
   <div class="bar"><button type="button" class="sec" data-close>Abbrechen</button><button type="button" class="pri" id="wkOk">Speichern</button></div>
+ </div>
+</div>
+
+<!-- Gast suchen -->
+<div class="ov" id="sr" role="dialog" aria-modal="true" aria-labelledby="srT">
+ <div class="sh srsh">
+  <div class="bd">
+   <h2 id="srT">Gast suchen</h2>
+   <input class="in" id="srQ" type="search" placeholder="Name, Telefon oder E-Mail" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+   <p class="sub" id="srS"></p>
+   <div id="srL"></div>
+  </div>
+  <div class="bar"><button type="button" class="sec" data-close>Schließen</button></div>
  </div>
 </div>
 
@@ -481,7 +513,8 @@ function render(){
   const free=TABLES.filter(t=>!busy.has(t));
   $('free').innerHTML=free.length?free.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Tisch ${esc(t)} neu belegen">${esc(t)}</button>`).join(''):'<em>keine</em>';
   const p=day.reduce((s,r)=>s+Number(r.persons||0),0);
-  $('sum').textContent=day.length?`${day.length} ${day.length===1?'Reservierung':'Reservierungen'} · ${p} Personen`:'Keine Reservierungen';
+  const pm=day.filter(r=>r.time<'16:00').reduce((s,r)=>s+Number(r.persons||0),0);
+  $('sum').innerHTML=day.length?`<b>${day.length} ${day.length===1?'Reservierung':'Reservierungen'} · ${p} Personen</b><small>Mittag ${pm} · Abend ${p-pm} Personen</small>`:'<b>Keine Reservierungen</b>';
   document.querySelectorAll('.head [data-sort]').forEach(b=>{
     const on=b.dataset.sort===sort.k;
     b.classList.toggle('on',on);
@@ -603,6 +636,38 @@ $('free').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b
 
 /* ---------- Rückfrage ---------- */
 let onYes=null;
+/* ---------- Gast suchen (über alle Tage) ---------- */
+let srTimer=0,srN=0;
+const hit=r=>{
+  const d=pd(r.date).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'});
+  const extra=[r.phone,r.notes].filter(Boolean).join(' · ');
+  return `<button type="button" class="hit${r.date<TODAY?' past':''}" data-d="${esc(r.date)}" data-id="${esc(r.id)}"><span class="hd">${esc(d)}</span><span>${esc(r.time)}</span><span class="hn"><span>${esc(r.name)}</span>${extra?`<small>${esc(extra)}</small>`:''}</span><span class="hp">${Number(r.persons)} P.</span></button>`;
+};
+async function search(){
+  const q=$('srQ').value.replace(/[,()"\\*%]/g,' ').replace(/\s+/g,' ').trim();
+  const my=++srN;
+  if(q.length<2){$('srL').innerHTML='';$('srS').textContent='Mindestens 2 Buchstaben eingeben.';return}
+  $('srS').textContent='Sucht …';
+  const {data,error}=await T().select(COLS).or(`name.ilike.*${q}*,phone.ilike.*${q}*,email.ilike.*${q}*`)
+    .order('date',{ascending:false}).order('time').limit(100).then(x=>x,e=>({error:e}));
+  if(my!==srN)return;
+  if(error){$('srS').textContent='Keine Verbindung. Bitte Internet prüfen.';return}
+  const up=data.filter(r=>r.date>=TODAY).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  const past=data.filter(r=>r.date<TODAY);
+  $('srS').textContent=data.length?`${data.length}${data.length===100?'+':''} Treffer – antippen öffnet den Tag`:'Nichts gefunden.';
+  $('srL').innerHTML=(up.length?`<p class="sep">Kommende</p>${up.map(hit).join('')}`:'')+(past.length?`<p class="sep">Frühere Besuche</p>${past.map(hit).join('')}`:'');
+}
+$('find').addEventListener('click',()=>{show($('sr'));$('srQ').focus();search()});
+$('srQ').addEventListener('input',()=>{clearTimeout(srTimer);srTimer=setTimeout(search,300)});
+$('srQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('srQ').blur()}});
+$('srL').addEventListener('click',async e=>{
+  const b=e.target.closest('.hit');if(!b)return;
+  hide($('sr'));
+  await go(b.dataset.d);
+  const el=document.querySelector(`.row[data-id="${CSS.escape(b.dataset.id)}"]`);
+  if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),2500)}
+});
+
 function ask(title,text,yes,fn){$('cfT').textContent=title;$('cfS').textContent=text;$('cfOk').textContent=yes;onYes=fn;show($('cf'))}
 $('cfOk').addEventListener('click',()=>{hide($('cf'));onYes&&onYes()});
 
