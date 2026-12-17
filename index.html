@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-15j">
+<meta name="build" content="2026-12-17a">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -376,7 +376,7 @@ const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
 const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
-const MIN='2027-01-01';
+const MIN='2026-12-17';
 let TODAY,START;
 const tick=()=>{TODAY=ymd(new Date());START=TODAY<MIN?MIN:TODAY};tick();
 const MAX=(()=>{const d=new Date();d.setFullYear(d.getFullYear()+2);return ymd(d)})();
@@ -658,7 +658,7 @@ $('fMore').addEventListener('input',()=>{const v=parseInt($('fMore').value,10);p
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
   const date=$('fDate').value,time=$('fTime').value,name=$('fName').value.trim(),notes=$('fNotes').value.trim();
-  const err=!date||date<MIN||date>MAX?'Bitte ein Datum zwischen 01.01.2027 und '+pd(MAX).toLocaleDateString('de-DE')+' wählen.'
+  const err=!date||date<MIN||date>MAX?'Bitte ein Datum zwischen '+pd(MIN).toLocaleDateString('de-DE')+' und '+pd(MAX).toLocaleDateString('de-DE')+' wählen.'
     :!time?'Bitte eine Uhrzeit wählen.'
     :!name?'Bitte einen Namen eintragen.'
     :!(persons>0)?'Bitte die Personenanzahl wählen.':'';
