@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reservierungsbuch Krone</title>
-<meta name="build" content="2026-12-17a">
+<meta name="build" content="2026-12-17b">
 <meta name="claude:search" content="Ein einfaches, kompaktes Reservierungsbuch für ein Restaurant, gedacht für iPhone und iPad. Pro Tag eine nach Uhrzeit sortierte Liste mit Name, Personen, Notizen und Tisch; Tische werden über Kacheln zugewiesen, ein grüner Knopf markiert angekommene Gäste. Ähnlich einem Tischbuch oder Reservierungskalender in der Gastronomie.">
 <meta name="theme-color" content="#7a1f2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d1715;--mute:#6d625d;--line:#e6dfdb;--soft:#f5f1ee;--brand:#7a1f2b;--brand2:#7a1f2b;--ok:#1e8f47;--okbg:#d6f2df;--res:#fff0b3;--resl:#e0b100;--warn:#e2700c;--red:#c62828;--xbg:#fde6e3}
-@media (prefers-color-scheme:dark){:root{--bg:#15110f;--ink:#f2ebe7;--mute:#a99d97;--line:#382e2a;--soft:#221c19;--brand2:#e8a7b2;--okbg:#173a25;--res:#47390b;--resl:#c9a227;--red:#ff7b72;--xbg:#3d1613}}
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#1d1715;--mute:#6d625d;--line:#e6dfdb;--soft:#f5f1ee;--brand:#7a1f2b;--brand2:#7a1f2b;--ok:#1e8f47;--okbg:#d6f2df;--res:#fff0b3;--resl:#e0b100;--warn:#e2700c;--red:#c62828;--xbg:#fde6e3;--mbg:#d6e8fb;--mbd:#8ab8e6;--msx:#eef6fe;--abg:#332f6e;--abd:#332f6e;--asx:#eceaf8;--asxb:#c9c4ea}
+@media (prefers-color-scheme:dark){:root{--bg:#15110f;--ink:#f2ebe7;--mute:#a99d97;--line:#382e2a;--soft:#221c19;--brand2:#e8a7b2;--okbg:#173a25;--res:#47390b;--resl:#c9a227;--red:#ff7b72;--xbg:#3d1613;--mbg:#0e4d55;--mbd:#1f8592;--msx:#0b2f34;--abg:#3f3590;--abd:#5d4fc0;--asx:#1f1a45;--asxb:#3f3590}}
 @supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#15110f);
@@ -98,6 +98,7 @@ header{position:sticky;top:0;z-index:5;background:var(--bg);box-shadow:0 1px 0 v
 .sep{margin:16px 0 0;font-size:12px;font-weight:800;color:var(--mute);letter-spacing:.04em;text-transform:uppercase}
 .row.hl{background:var(--resl)}
 #add{flex:none;height:36px;border:0;border-radius:9px;background:var(--brand);color:#fff;font-size:15px;font-weight:700;padding:0 14px}
+#walk{flex:none;height:36px;border:0;border-radius:9px;background:var(--ok);color:#fff;font-size:15px;font-weight:700;padding:0 12px}
 
 /* Liste */
 main{max-width:1100px;margin:0 auto;padding:0 max(10px,env(safe-area-inset-right)) 32px max(10px,env(safe-area-inset-left))}
@@ -131,6 +132,12 @@ main{max-width:1100px;margin:0 auto;padding:0 max(10px,env(safe-area-inset-right
 .shift .chev{width:16px;height:16px;flex:none;transition:transform .15s}
 .shift.open .chev{transform:rotate(90deg)}
 .shift.open{border-radius:10px 10px 0 0;border-bottom-color:transparent}
+.shift.m{background:var(--mbg);border-color:var(--mbd)}
+.shift.a{background:var(--abg);border-color:var(--abd);color:#fff}
+.shift.a span{color:rgba(255,255,255,.82)}
+.shift.a .bx{color:#ffb4ab}
+.sx.m{background:var(--msx);border-color:var(--mbd)}
+.sx.a{background:var(--asx);border-color:var(--asxb)}
 .empty{padding:28px 8px;text-align:center;color:var(--mute);font-size:15px;margin:0}
 .demo{margin-top:20px;font-size:13px;color:var(--mute)}
 .demo button{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font-size:13px;min-height:30px}
@@ -145,6 +152,7 @@ body{font-size:15px}
 #date{width:142px}
 .info .top{height:64px}
 #add{height:48px;font-size:18px;padding:0 26px;border-radius:12px}
+#walk{height:48px;font-size:18px;padding:0 22px;border-radius:12px}
 #sum{font-size:15px}
 #sum small{font-size:14px}
 #find{height:48px;width:auto;padding:0 18px;border-radius:12px;font-size:17px}
@@ -259,6 +267,7 @@ window.addEventListener('load',function(){setTimeout(function(){if(KRONE_ERR.len
  <div class="info"><div class="top">
   <p id="sum"></p>
   <button id="find" type="button" aria-label="Gast suchen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><span class="lg">Suchen</span></button>
+  <button id="walk" type="button">Walk-in</button>
   <button id="add" type="button">+ Neu<span class="lg">e Reservierung</span></button>
  </div></div>
  <div class="stale" id="stale" hidden><div class="top" id="staleT"></div></div>
@@ -329,20 +338,6 @@ window.addEventListener('load',function(){setTimeout(function(){if(KRONE_ERR.len
    <div class="delrow" id="delrow"><button type="button" id="fDel">Reservierung löschen</button></div>
   </form>
   <div class="bar"><button type="button" class="sec" data-close>Abbrechen</button><button type="button" class="wkb" id="fWalk">Walk-in</button><button type="submit" form="form" class="pri">Speichern</button></div>
- </div>
-</div>
-
-<!-- Walk-in -->
-<div class="ov" id="wk" role="dialog" aria-modal="true" aria-labelledby="wkT">
- <div class="sh">
-  <div class="bd">
-   <h2 id="wkT">Walk-in</h2>
-   <p class="sub" id="wkS"></p>
-   <div class="pers" id="wkP"></div>
-   <div class="more"><label for="wkMore">Mehr als 12:</label><input class="in" id="wkMore" type="number" inputmode="numeric" min="1" max="200"></div>
-   <p class="err" id="wkErr" role="alert"></p>
-  </div>
-  <div class="bar"><button type="button" class="sec" data-close>Abbrechen</button><button type="button" class="pri" id="wkOk">Speichern</button></div>
  </div>
 </div>
 
@@ -519,7 +514,7 @@ const firstTable=r=>r.tables.length?Math.min(...r.tables.map(tOrder)):999;
 const CMP={
   time:(a,b)=>a.time.localeCompare(b.time),
   name:(a,b)=>a.name.localeCompare(b.name,'de'),
-  persons:(a,b)=>a.persons-b.persons,
+  persons:(a,b)=>(a.persons||0)-(b.persons||0),
   table:(a,b)=>firstTable(a)-firstTable(b)
 };
 const sorter=(a,b)=>CMP[sort.k](a,b)*sort.d||a.time.localeCompare(b.time)||a.name.localeCompare(b.name,'de');
@@ -533,7 +528,7 @@ function statusBtns(r){
 const row=r=>`<div class="row ${esc(r.status)}" data-id="${esc(r.id)}">
 <div class="t">${esc(r.time)}</div>
 <button type="button" class="n" data-act="edit"><span>${esc(r.name)}</span>${r.notes?`<small>${esc(r.notes)}</small>`:''}</button>
-<div class="p">${esc(r.persons)}</div>
+<div class="p">${r.persons==null?'–':esc(r.persons)}</div>
 <div class="no">${esc(r.notes)}</div>
 ${r.tables.length
   ?`<button type="button" class="tb has${r.status!=='weg'&&r.tables.some(t=>dup.has(sk(r)+t))?' x':''}" data-act="tab"><span class="lg">Tisch </span>${r.tables.map(esc).join(' + ')}</button>`
@@ -561,7 +556,7 @@ function render(){
     tinfo[k]={free:TABLES.filter(t=>!busy.has(t)),dd:TABLES.filter(t=>dup.has(k+t))};
   }
   const p=day.reduce((s,r)=>s+Number(r.persons||0),0);
-  $('sum').innerHTML=day.length?`<b>${day.length} ${day.length===1?'Reservierung':'Reservierungen'} · ${p} Personen</b>`:'<b>Keine Reservierungen</b>';
+  $('sum').innerHTML=day.length?`<b>${day.length} ${day.length===1?'Reservierung':'Reservierungen'}</b><small>${p} Personen</small>`:'<b>Keine</b><small>Reservierungen</small>';
   document.querySelectorAll('.head [data-sort]').forEach(b=>{
     const on=b.dataset.sort===sort.k;
     b.classList.toggle('on',on);
@@ -570,8 +565,8 @@ function render(){
   const shift=(k,label,rows)=>{
     const n=rows.length,pp=rows.reduce((s,r)=>s+Number(r.persons||0),0),open=!isClosed(k);
     const {free,dd}=tinfo[k];
-    const info=`<div class="sx"><div class="ln"><span class="fl">Frei:</span><span class="fr">${free.length?free.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Tisch ${esc(t)} neu belegen">${esc(t)}</button>`).join(''):'<em>keine</em>'}</span></div>${dd.length?`<div class="ln"><span class="dl">Achtung, doppelt belegt:</span><span class="dd">${dd.map(t=>`<b>${esc(t)}</b>`).join('')}</span></div>`:''}</div>`;
-    return `<button type="button" class="shift${open?' open':''}" data-shift="${k}" aria-expanded="${open}"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><b>${label}</b><span>${n?`${n} ${n===1?'Reservierung':'Reservierungen'} · ${pp} Personen`:'keine Reservierungen'}${!open&&dd.length?' · <i class="bx">doppelt belegt</i>':''}</span></button>`+(open?info+rows.map(row).join(''):'');
+    const info=`<div class="sx ${k}"><div class="ln"><span class="fl">Frei:</span><span class="fr">${free.length?free.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Tisch ${esc(t)} neu belegen">${esc(t)}</button>`).join(''):'<em>keine</em>'}</span></div>${dd.length?`<div class="ln"><span class="dl">Achtung, doppelt belegt:</span><span class="dd">${dd.map(t=>`<b>${esc(t)}</b>`).join('')}</span></div>`:''}</div>`;
+    return `<button type="button" class="shift ${k}${open?' open':''}" data-shift="${k}" aria-expanded="${open}"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg><b>${label}</b><span>${n?`${n} ${n===1?'Reservierung':'Reservierungen'} · ${pp} Personen`:'keine Reservierungen'}${!open&&dd.length?' · <i class="bx">doppelt belegt</i>':''}</span></button>`+(open?info+rows.map(row).join(''):'');
   };
   $('list').innerHTML=!loaded?'<p class="empty">Lädt …</p>':shift('m','Mittag',day.filter(r=>r.time<'16:00'))+shift('a','Abend',day.filter(r=>r.time>='16:00'));
 }
@@ -595,10 +590,12 @@ function hide(el){el.classList.remove('on');if(!document.querySelector('.ov.on')
 let pick=null;
 function openPick(id){const r=find(id);if(!r)return;pick={id,sel:new Set(r.tables),fresh:r.tables.length>0};drawPick();show($('pk'))}
 function drawPick(){
-  const r=find(pick.id);
-  $('pkT').textContent='Tisch für '+r.name;
-  $('pkS').textContent=`${r.time} Uhr · ${r.persons} Personen`;
-  $('hint').textContent=pick.fresh?'Ein neuer Tisch ersetzt automatisch den bisherigen. Danach kannst du weitere Tische dazu tippen.':'Mehrere Tische möglich. Nochmal tippen = abwählen.';
+  const r=pick.walk||find(pick.id);
+  $('pkT').textContent=pick.walk?'Walk-in – welcher Tisch?':'Tisch für '+r.name;
+  $('pkS').textContent=pick.walk?`Jetzt ${r.time} Uhr · ${SHIFT[sk(r)]}`:`${r.time} Uhr`+(r.persons!=null?` · ${r.persons} Personen`:'');
+  $('pkOk').textContent=pick.walk?'Speichern':'Fertig';
+  $('hint').classList.remove('err');
+  $('hint').textContent=pick.walk?'Tisch antippen, bei Bedarf mehrere. Dann „Speichern“.':pick.fresh?'Ein neuer Tisch ersetzt automatisch den bisherigen. Danach kannst du weitere Tische dazu tippen.':'Mehrere Tische möglich. Nochmal tippen = abwählen.';
   $('grid').innerHTML=TABLES.map(t=>{
     const o=res.filter(x=>x.date===r.date&&sk(x)===sk(r)&&x.id!==r.id&&x.status!=='weg'&&x.tables.includes(t)).sort((a,b)=>a.time.localeCompare(b.time));
     const cls=o.some(x=>x.status==='da')?'a':o.length?'r':'';
@@ -615,7 +612,12 @@ $('grid').addEventListener('click',e=>{
   drawPick();
 });
 $('pkOk').addEventListener('click',()=>{
-  update(pick.id,{tables:[...pick.sel].sort((a,b)=>tOrder(a)-tOrder(b))});
+  const tables=[...pick.sel].sort((a,b)=>tOrder(a)-tOrder(b));
+  if(pick.walk){
+    if(!tables.length){$('hint').textContent='Bitte einen Tisch antippen.';$('hint').classList.add('err');return}
+    hide($('pk'));saveWalk(pick.walk,tables);return;
+  }
+  update(pick.id,{tables});
   hide($('pk'));
 });
 
@@ -642,7 +644,7 @@ function openForm(id,table){
   $('fNotes').value=edit?edit.notes:'';
   $('fPhone').value=edit?edit.phone||'':'';
   $('fMail').value=edit?edit.email||'':'';
-  persons=edit?Number(edit.persons):0;
+  persons=edit?Number(edit.persons)||0:0;
   $('fMore').value=persons>12?persons:'';
   $('delrow').hidden=!edit;
   $('err').textContent='';
@@ -661,40 +663,34 @@ $('form').addEventListener('submit',async e=>{
   const err=!date||date<MIN||date>MAX?'Bitte ein Datum zwischen '+pd(MIN).toLocaleDateString('de-DE')+' und '+pd(MAX).toLocaleDateString('de-DE')+' wählen.'
     :!time?'Bitte eine Uhrzeit wählen.'
     :!name?'Bitte einen Namen eintragen.'
-    :!(persons>0)?'Bitte die Personenanzahl wählen.':'';
+    :!(persons>0)&&!(edit&&edit.persons==null)?'Bitte die Personenanzahl wählen.':'';
   if(err){$('err').textContent=err;return}
-  const data={date,time,name,notes,persons,phone:$('fPhone').value.trim(),email:$('fMail').value.trim()};
+  const data={date,time,name,notes,persons:persons>0?persons:null,phone:$('fPhone').value.trim(),email:$('fMail').value.trim()};
   hide($('fm'));
   const ok=await(edit?update(edit.id,data):create({...data,tables:preTable?[preTable]:[]}).p);
   if(ok&&date!==cur)go(date);
 });
 $('fDel').addEventListener('click',()=>{
   const r=edit;
-  ask('Reservierung löschen?',`${r.name}, ${r.time} Uhr, ${r.persons} Personen.`,'Ja, löschen',()=>{remove(r.id);hide($('fm'))});
+  ask('Reservierung löschen?',`${r.name}, ${r.time} Uhr`+(r.persons!=null?`, ${r.persons} Personen.`:'.'),'Ja, löschen',()=>{remove(r.id);hide($('fm'))});
 });
 
-/* ---------- Walk-in ---------- */
-function openWalk(){
-  hide($('fm'));
-  $('wkS').textContent=(preTable?'Tisch '+preTable+' · ':'')+'Wie viele Personen? Antippen speichert sofort.';
-  $('wkP').innerHTML=persBtns(0);
-  $('wkMore').value='';$('wkErr').textContent='';
-  show($('wk'));
-}
-async function saveWalk(n){
-  const now=new Date();
+/* ---------- Walk-in: nur Tisch wählen, Personen egal ---------- */
+async function walkIn(table){
   const date=TODAY>=MIN&&TODAY<=MAX?TODAY:cur;
-  const time=pad(now.getHours())+':'+pad(now.getMinutes());
-  const pre=preTable;
-  hide($('wk'));
-  const {id,p}=create({date,time,name:'Walk-in',persons:n,tables:pre?[pre]:[],status:'da'});
-  if(!await p)return;
   if(date!==cur)await go(date);
-  if(!pre)openPick(id);
+  const now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes());
+  const r={id:null,date,time,name:'Walk-in',persons:null,status:'da',tables:[]};
+  if(table){saveWalk(r,[table]);return}
+  pick={walk:r,sel:new Set(),fresh:false};
+  drawPick();show($('pk'));
 }
-$('fWalk').addEventListener('click',openWalk);
-$('wkP').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(b)saveWalk(Number(b.dataset.n))});
-$('wkOk').addEventListener('click',()=>{const v=parseInt($('wkMore').value,10);if(v>0)saveWalk(v);else $('wkErr').textContent='Bitte die Personenanzahl antippen oder eintragen.'});
+function saveWalk(r,tables){
+  if(isClosed(sk(r)))toggleShift(sk(r));
+  return create({date:r.date,time:r.time,name:'Walk-in',persons:null,tables,status:'da'}).p;
+}
+$('walk').addEventListener('click',()=>walkIn(null));
+$('fWalk').addEventListener('click',()=>{const t=preTable;hide($('fm'));walkIn(t)});
 
 /* ---------- Rückfrage ---------- */
 let onYes=null;
@@ -703,7 +699,7 @@ let srTimer=0,srN=0;
 const hit=r=>{
   const d=pd(r.date).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'});
   const extra=[r.phone,r.notes].filter(Boolean).join(' · ');
-  return `<button type="button" class="hit${r.date<TODAY?' past':''}" data-d="${esc(r.date)}" data-id="${esc(r.id)}" data-k="${r.time<'16:00'?'m':'a'}"><span class="hd">${esc(d)}</span><span>${esc(r.time)}</span><span class="hn"><span>${esc(r.name)}</span>${extra?`<small>${esc(extra)}</small>`:''}</span><span class="hp">${Number(r.persons)} P.</span></button>`;
+  return `<button type="button" class="hit${r.date<TODAY?' past':''}" data-d="${esc(r.date)}" data-id="${esc(r.id)}" data-k="${r.time<'16:00'?'m':'a'}"><span class="hd">${esc(d)}</span><span>${esc(r.time)}</span><span class="hn"><span>${esc(r.name)}</span>${extra?`<small>${esc(extra)}</small>`:''}</span><span class="hp">${r.persons==null?'–':Number(r.persons)+' P.'}</span></button>`;
 };
 async function search(){
   const q=$('srQ').value.replace(/[,()"\\*%]/g,' ').replace(/\s+/g,' ').trim();
